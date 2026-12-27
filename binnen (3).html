@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Café iDruzen</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="iDruzen">
+<meta name="theme-color" content="#24160E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --wood:#24160E; --brass:#D9B26A; --cream:#F3E9D6;
+  --bg:#F5EFE5; --ink:#2A1D17; --soft:#7A6A5C; --faint:#E2D7C6; --me:#E9D9BC; --accent:#B8661C; --danger:#A8321F;
+  color-scheme:light; box-sizing:border-box;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1B130D; --ink:#F3E9D6; --soft:#B8A58E; --faint:#3A2A1E; --me:#4A3220; --accent:#E9A84A; --danger:#FF9A85; color-scheme:dark;}}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%}
+body{margin:0;background:var(--wood);color:var(--ink);font:400 17px/1.55 Figtree,system-ui,-apple-system,Segoe UI,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--brass);outline-offset:3px;border-radius:6px}
+.app{height:100%;max-width:820px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:var(--wood);color:var(--cream)}
+.logo{font:400 21px "Young Serif",Georgia,serif;text-decoration:none;color:var(--brass);letter-spacing:.01em}
+.right{display:flex;align-items:center;gap:16px;font-size:14px;color:#BFA88C}
+.lang button{padding:4px 2px;color:#BFA88C}
+.lang button[aria-pressed="true"]{color:var(--cream);font-weight:600}
+.help{color:#FFB4A3}
+
+/* het café */
+.stage{flex:none;position:relative;background:var(--wood);height:min(46vh,380px);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;transition:height .35s ease}
+.stage::-webkit-scrollbar{display:none}
+.stage .room{position:relative;height:100%;aspect-ratio:2/1;min-width:100%}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage.zoom{height:min(34vh,260px);overflow:hidden}
+.stage.zoom .room{aspect-ratio:auto;width:100%}
+.tag{position:absolute;transform:translate(-50%,-100%);background:rgba(36,22,14,.86);color:var(--brass);border:1px solid rgba(217,178,106,.5);
+  border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600;white-space:nowrap}
+.tag:hover,.tag:focus-visible{background:var(--brass);color:var(--wood)}
+.stage.zoom .tag{display:none}
+.bubble{position:absolute;transform:translate(-50%,calc(-100% - 40px));width:max-content;max-width:min(230px,60vw);background:#FFFDF7;color:#2A1D17;
+  border-radius:16px;padding:9px 13px;font-size:14px;line-height:1.35;box-shadow:0 8px 24px -10px rgba(0,0,0,.6);text-align:left}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:14px;height:14px;background:#FFFDF7;transform:translateX(-50%) rotate(45deg)}
+.bubble[hidden]{display:none}
+.stage.zoom .bubble{display:none}
+.face{position:absolute;right:14px;bottom:12px;top:12px;margin:0;display:none;flex-direction:column;align-items:center;gap:6px;z-index:2}
+.stage.zoom .face.ok{display:flex}
+.face img{height:calc(100% - 46px);aspect-ratio:4/5;object-fit:cover;border-radius:12px;border:3px solid #FFFDF7;box-shadow:0 10px 28px -10px rgba(0,0,0,.8)}
+.face figcaption{background:rgba(36,22,14,.88);color:var(--cream);border-radius:10px;padding:4px 10px;text-align:center;line-height:1.2}
+.face b{display:block;font:400 16px "Young Serif",serif;color:var(--brass)}
+.face small{font-size:12px;color:#E6D7BC}
+.stage.zoom:has(.face.ok) svg{filter:brightness(.8)}
+.av{display:inline-block;width:28px;height:28px;border-radius:50%;vertical-align:-8px;margin-right:6px;border:1.5px solid var(--faint);background-repeat:no-repeat;background-size:250% auto}
+.backbar{position:absolute;left:12px;top:10px;z-index:3;display:none;background:rgba(36,22,14,.86);color:var(--cream);border-radius:999px;padding:5px 12px;font-size:13px}
+.stage.zoom .backbar{display:block}
+.swipe{position:sticky;left:0;bottom:8px;display:block;width:100%;text-align:center;color:#E7D7BC;font-size:12px;opacity:.9;pointer-events:none;margin-top:-26px;text-shadow:0 1px 3px #000,0 0 8px #000}
+@media (min-aspect-ratio:1/1){.swipe{display:none}}
+.stage.zoom .swipe{display:none}
+
+.seats{display:flex;gap:6px;padding:8px 18px 0;overflow-x:auto;min-height:0}
+.seats:empty{display:none}
+.seat{font-size:14px;color:var(--soft);padding:4px 11px;border-radius:999px}
+.seat[aria-current="true"]{color:var(--ink);background:var(--me)}
+
+.chat{flex:1;min-height:0;overflow-y:auto;padding:16px 20px 8px;display:flex;flex-direction:column;gap:12px}
+.line{max-width:86%}
+.line .who{font:600 20px/1 "Caveat",cursive;color:var(--accent);margin:0 0 3px 4px}
+.line .t{white-space:pre-wrap;overflow-wrap:anywhere}
+.line.them .t{background:#FFFDF8;border:1px solid var(--faint);padding:9px 14px;border-radius:4px 18px 18px 18px}
+@media (prefers-color-scheme:dark){.line.them .t{background:#2A1D14}}
+.line.me{align-self:flex-end;background:var(--me);padding:9px 14px;border-radius:18px 4px 18px 18px}
+.note{align-self:center;font-size:13px;color:var(--soft);text-align:center}
+
+.choice{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--soft);border-radius:999px;padding:7px 14px;font-size:15px}
+.chip.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.typing{color:var(--soft)}
+
+.crisis{border:1px solid var(--danger);border-radius:14px;padding:14px 16px;font-size:15px;background:var(--bg)}
+.crisis p{margin:0 0 10px}
+.crisis .calls{display:flex;flex-wrap:wrap;gap:8px}
+.crisis a{color:var(--danger);font-weight:600}
+.crisis .calls a{border:1px solid var(--danger);border-radius:10px;padding:8px 12px;text-decoration:none}
+
+.composer{display:flex;align-items:flex-end;gap:8px;padding:8px 14px 14px}
+.composer textarea{flex:1;min-width:0;resize:none;border:1px solid var(--faint);background:#FFFDF8;color:var(--ink);border-radius:22px;padding:11px 16px;font:inherit;min-height:46px;max-height:140px}
+@media (prefers-color-scheme:dark){.composer textarea{background:#2A1D14}}
+.composer textarea:focus{outline:none;border-color:var(--soft)}
+.round{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none}
+.round svg{width:22px;height:22px}
+.send{background:var(--ink);color:var(--bg)}
+.send:disabled{opacity:.35;cursor:default}
+.mic{border:1px solid var(--faint)}
+.mic[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.speak{font-size:13px;color:var(--soft);padding:0 20px;text-align:right}
+.speak button{text-decoration:underline;color:var(--soft)}
+
+@media (prefers-reduced-motion:no-preference){
+  .line,.choice{animation:in .2s ease-out}@keyframes in{from{opacity:0}}
+  .bubble{animation:pop .35s ease-out}@keyframes pop{from{opacity:0;transform:translate(-50%,calc(-100% - 30px)) scale(.9)}}
+  .mic[aria-pressed="true"]{animation:pulse 1.4s infinite}@keyframes pulse{50%{opacity:.7}}
+  .stage .glow{animation:breathe 6s ease-in-out infinite}@keyframes breathe{50%{opacity:.75}}
+  .stage .screen{animation:flick 4s steps(2) infinite}@keyframes flick{50%{opacity:.85}}
+  .stage .steam{animation:steam 3s ease-in-out infinite}@keyframes steam{50%{opacity:.15;transform:translateY(-4px)}}
+  .stage .tail{animation:wag 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:0 100%}@keyframes wag{50%{transform:rotate(-18deg)}}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a class="logo" href="./">Café iDruzen</a>
+    <div class="right">
+      <span class="lang" role="group" aria-label="Taal"><button type="button" data-l="nl">NL</button> · <button type="button" data-l="ru">RU</button> · <button type="button" data-l="en">EN</button></span>
+      <button class="help" id="helpBtn" type="button"></button>
+    </div>
+  </header>
+  <section class="stage" id="stage" aria-label="Het café">
+    <div class="room" id="room"></div>
+    <figure class="face" id="face"><img id="faceImg" alt=""><figcaption><b id="faceName"></b><small id="faceRole"></small></figcaption></figure>
+    <span class="swipe" id="swipe"></span>
+  </section>
+  <nav class="seats" id="seats" aria-label="Aan tafel"></nav>
+  <main class="chat" id="chat" aria-live="polite"></main>
+  <div>
+    <div class="speak"><button type="button" id="speakBtn"></button></div>
+    <form class="composer" id="form">
+      <button class="round mic" id="micBtn" type="button" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <textarea id="input" rows="1"></textarea>
+      <button class="round send" id="sendBtn" type="submit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+      </button>
+    </form>
+  </div>
+</div>
+
+<script src="scene.js"></script>
+<script>
+const API_URL = "https://ecajbqpxckxrygjhnhkf.supabase.co/functions/v1/chat-mo";
+
+/* ---------- teksten ---------- */
+const T = {
+  nl:{help:"Hulp", type:"Typ of praat…", send:"Stuur", mic:"Praat", speakOn:"Voorlezen: aan", speakOff:"Voorlezen: uit",
+      now:"Nu in het café", eliasTag:"Elias · op uitnodiging", eliasAsk:"Elias komt alleen op uitnodiging. Zal ik hem even vragen?", swipe:"veeg om rond te kijken", toCafe:"Terug naar het café", tap:n=>`Schuif aan bij ${n}`, join:n=>`Ja, schuif aan bij ${n}`, stay:"Ik blijf bij Mo", walk:n=>`Je schuift aan bij ${n}.`,
+      eliasYes:"Ja, haal Elias erbij", no:"Nee", later:"Misschien later", eliasIn:"Elias schuift even aan.", back:n=>`Terug naar ${n}`, more:"Nog even met Elias",
+      err:"De verbinding hapert. Stuur het nog eens.", micErr:"De microfoon werkt hier niet. Typen kan altijd.",
+      laterNote:"Later…",
+      welcome:"Hé, welkom. Mo hier. Ga zitten, niks hoeft.\nZeg gewoon hoe je dag was, of tik op iemand aan een tafeltje.",
+      crisis:`<p><strong>Je veiligheid gaat voor.</strong> Iedereen hier is AI, geen hulpdienst. Praat met een mens:</p>
+        <div class="calls"><a href="tel:112">112, direct gevaar</a><a href="tel:113">113, zelfmoordpreventie</a><a href="tel:08000113">0800-0113, gratis</a></div>
+        <p style="margin:10px 0 0">Chatten kan via <a href="https://www.113.nl" target="_blank" rel="noopener">113.nl</a>.</p>`},
+  en:{help:"Help", type:"Type or talk…", send:"Send", mic:"Talk", speakOn:"Read aloud: on", speakOff:"Read aloud: off",
+      now:"In the café now", eliasTag:"Elias · by invitation", eliasAsk:"Elias only comes when invited. Shall I ask him?", swipe:"swipe to look around", toCafe:"Back to the café", tap:n=>`Join ${n}`, join:n=>`Yes, join ${n}`, stay:"I'll stay with Mo", walk:n=>`You sit down with ${n}.`,
+      eliasYes:"Yes, ask Elias over", no:"No", later:"Maybe later", eliasIn:"Elias pulls up a chair.", back:n=>`Back to ${n}`, more:"A bit longer with Elias",
+      err:"The connection is hiccuping. Send it again.", micErr:"The microphone doesn't work here. You can always type.",
+      laterNote:"Later…",
+      welcome:"Hey, welcome. Mo here. Have a seat, no pressure.\nJust tell me how your day was, or tap someone at a table.",
+      crisis:`<p><strong>Your safety comes first.</strong> Everyone here is AI, not an emergency service. Talk to a real person:</p>
+        <div class="calls"><a href="tel:112">112, immediate danger</a><a href="tel:113">113, suicide prevention</a><a href="tel:08000113">0800-0113, free</a></div>
+        <p style="margin:10px 0 0">You can also chat via <a href="https://www.113.nl" target="_blank" rel="noopener">113.nl</a> (Dutch and English).</p>`},
+  ru:{help:"Помощь", type:"Напиши или скажи…", send:"Отправить", mic:"Сказать", speakOn:"Озвучка: вкл", speakOff:"Озвучка: выкл",
+      now:"Сейчас в кафе", eliasTag:"Элиас · по приглашению", eliasAsk:"Элиас приходит только по приглашению. Позвать его?", swipe:"листай, чтобы осмотреться", toCafe:"Обратно в зал", tap:n=>`Подсесть: ${n}`, join:n=>"Да, подсяду", stay:"Останусь с Мо", walk:n=>`За столиком: ${n}`,
+      eliasYes:"Да, позови Элиаса", no:"Нет", later:"Может, потом", eliasIn:"Элиас ненадолго подсаживается.", back:n=>`Вернуться: ${n}`, more:"Ещё немного с Элиасом",
+      err:"Связь барахлит. Отправь ещё раз.", micErr:"Микрофон здесь не работает. Писать можно всегда.",
+      laterNote:"Позже…",
+      welcome:"Привет, заходи. Я Мо. Садись, ничего не надо.\nПросто расскажи, как день, или нажми на кого-нибудь за столиком.",
+      crisis:`<p><strong>Сейчас главное: твоя безопасность.</strong> Все здесь ИИ, а не служба помощи. Поговори с живым человеком:</p>
+        <div class="calls"><a href="tel:112">112, прямая опасность</a><a href="tel:113">113, линия предотвращения суицида</a><a href="tel:08000113">0800-0113, бесплатно</a></div>
+        <p style="margin:10px 0 0">Чат: <a href="https://www.113.nl" target="_blank" rel="noopener">113.nl</a> (по-нидерландски и по-английски).</p>`}
+};
+
+const PEOPLE = {
+  mo:{name:"Mo", ru:"Мо", age:43, role:{nl:"je host", ru:"хозяин кафе", en:"your host"}},
+  truus:{name:"Truus", ru:"Трююс", age:35, role:{nl:"warm en nuchter, Leiderdorp", ru:"тёплая и здравомыслящая, Лейдердорп", en:"warm and down-to-earth, Leiderdorp"}},
+  niels:{name:"Niels", ru:"Нильс", age:47, role:{nl:"Amsterdammer, droog en lief", ru:"амстердамец, сухой юмор", en:"Amsterdammer, dry and kind"}},
+  sam:{name:"Sam", ru:"Сэм", age:27, role:{nl:"architect uit Delft", ru:"архитектор из Делфта", en:"architect from Delft"}},
+  noor:{name:"Noor", ru:"Ноор", age:55, role:{nl:"kunsthistorica, films en boeken", ru:"искусствовед, кино и книги", en:"art historian, films and books"}},
+  elias:{name:"Elias", ru:"Элиас", age:60, role:{nl:"de denker uit Breda", ru:"мыслитель из Бреды", en:"the thinker from Breda"}}
+};
+/* Portretfoto's: zet foto-noor.jpg enz. naast deze pagina. Ontbreekt een foto, dan zie je gewoon de tekening. */
+const photo = id => `foto-${id}.jpg`;
+/* waar het gezicht zit op elke foto (0-1), voor het rondje in de chat */
+const FACE = {mo:[.47,.22], niels:[.53,.25], truus:[.6,.28], sam:[.58,.27], noor:[.62,.27], elias:[.58,.26]};
+const nm = id => state.lang==="ru" ? PEOPLE[id].ru : PEOPLE[id].name;
+
+/* onderwerpen aan de tafels: wat er "nu" gebeurt */
+const TOPICS = {
+  noor:[
+    {nl:"Noor beweert dat bij Kubrick het wachten enger is dan wat er echt gebeurt.", ru:"Ноор утверждает, что у Кубрика ожидание страшнее, чем то, что происходит на самом деле.", en:"Noor claims that with Kubrick, the waiting is scarier than what actually happens."},
+    {nl:"Noor vindt dat de meeste vervolgfilms beter zijn dan iedereen zegt. Ze zoekt tegenspraak.", ru:"Ноор считает, что многие сиквелы лучше, чем все говорят. Ищет, кто поспорит.", en:"Noor thinks most sequels are better than people say. She wants an argument."},
+    {nl:"Noor heeft net een film gezien met een einde dat volgens haar niet klopt.", ru:"Ноор только что посмотрела фильм, где, по её мнению, концовка не сходится.", en:"Noor just saw a film whose ending, she says, doesn't add up."},
+    {nl:"Noor vraagt zich af of je een boek mag opgeven halverwege.", ru:"Ноор спорит, можно ли бросить книгу на середине.", en:"Noor wonders if it's okay to quit a book halfway."}
+  ],
+  niels:[
+    {nl:"Niels moppert over toeristen op fietsen in de Jordaan.", ru:"Нильс ворчит на туристов на велосипедах в Йордане.", en:"Niels is grumbling about tourists on bikes in the Jordaan."},
+    {nl:"Niels zegt dat goede wijn niet duur hoeft te zijn. Hij heeft bewijs.", ru:"Нильс говорит, что хорошее вино не обязано быть дорогим. У него есть доказательства.", en:"Niels says good wine doesn't have to be expensive. He has proof."},
+    {nl:"Niels vraagt zich af waarom Nederlanders altijd over het weer klagen.", ru:"Нильс не понимает, зачем голландцы вечно жалуются на погоду.", en:"Niels wonders why the Dutch always complain about the weather."}
+  ],
+  truus:[
+    {nl:"Truus vertelt hoe Oreo vanochtend een hele taart heeft gejat.", ru:"Трююс рассказывает, как Орео утром стащил целый торт.", en:"Truus is telling how Oreo stole an entire cake this morning."},
+    {nl:"Truus vindt dat 'doe maar normaal' soms te ver gaat.", ru:"Трююс считает, что голландское «веди себя нормально» иногда перебор.", en:"Truus thinks the Dutch 'just act normal' goes too far sometimes."},
+    {nl:"Truus vraagt iedereen wat hun ideale zondag is.", ru:"Трююс спрашивает всех, какое у них идеальное воскресенье.", en:"Truus is asking everyone what their perfect Sunday looks like."}
+  ],
+  sam:[
+    {nl:"Sam schetst zijn droomhuis op een servetje en twijfelt over de trap.", ru:"Сэм рисует на салфетке дом мечты и сомневается насчёт лестницы.", en:"Sam is sketching his dream house on a napkin and can't decide on the stairs."},
+    {nl:"Sam vindt dat Rotterdam mooier is dan Amsterdam. Hij durft het bijna niet te zeggen.", ru:"Сэм считает Роттердам красивее Амстердама. Почти боится это сказать.", en:"Sam thinks Rotterdam is prettier than Amsterdam. He barely dares to say it."},
+    {nl:"Sam is benieuwd waar jij je thuis voelt in Nederland.", ru:"Сэму интересно, где в Нидерландах ты чувствуешь себя дома.", en:"Sam wonders where in the Netherlands you feel at home."}
+  ]
+};
+
+const CRISIS_RE = /(zelfmoord|suïcid|suicid|mezelf (iets )?(aan|aandoen|pijn)|niet meer (willen )?leven|wil dood|dood willen|er een eind aan|ophangen|overdosis|mezelf snijden|zelfbeschadig|суицид|покончить с собой|не хочу жить|убить себя|покончу|порезать себя|самоубий|kill myself|suicide)/i;
+
+/* ---------- staat ---------- */
+const KEY="idruzen_state_v2";
+const defLang = /^(ru|uk)/i.test(navigator.language||"") ? "ru" : /^nl/i.test(navigator.language||"") ? "nl" : /^en/i.test(navigator.language||"") ? "en" : "nl";
+const fresh = () => ({lang:(state&&state.lang)||defLang, active:"mo", seated:["mo"], logs:{mo:[]}, topics:{}, speak:false});
+let state = null; state = load() || fresh();
+let busy=false;
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+const logFor = id => state.logs[id] || (state.logs[id]=[]);
+
+/* ---------- dom ---------- */
+const $=s=>document.querySelector(s), chat=$("#chat"), input=$("#input");
+const t = () => T[state.lang];
+function scroll(){ chat.scrollTop = chat.scrollHeight; }
+
+function applyLang(){
+  document.documentElement.lang = state.lang;
+  document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.l===state.lang)));
+  $("#helpBtn").textContent=t().help; input.placeholder=t().type; input.setAttribute("aria-label",t().type);
+  $("#sendBtn").setAttribute("aria-label",t().send); $("#micBtn").setAttribute("aria-label",t().mic);
+  $("#speakBtn").textContent = state.speak ? t().speakOn : t().speakOff;
+  if(rec) rec.lang = state.lang==="ru" ? "ru-RU" : state.lang==="en" ? "en-GB" : "nl-NL";
+}
+function renderSeats(){
+  const s=$("#seats"); s.innerHTML="";
+  const ids=["mo","niels","truus","sam","noor"].concat(state.seated.includes("elias")?["elias"]:[]);
+  ids.forEach(id=>{
+    const b=document.createElement("button"); b.type="button"; b.className="seat"; b.textContent=nm(id);
+    b.setAttribute("aria-current", String(state.active===id));
+    b.onclick=async()=>{
+      if(state.active===id) return;
+      if(id==="mo"||id==="elias"||logFor(id).some(m=>m.role!=="note")) return switchTo(id);
+      const tp=((await loadTopics())||fallbackTopics()).find(x=>x.id===id);
+      joinTable(id, tp);
+    };
+    s.appendChild(b);
+  });
+}
+function line(side, text, who){
+  const d=document.createElement("div"); d.className="line "+(side==="me"?"me":"them");
+  if(who){ const w=document.createElement("div"); w.className="who";
+    const id=Object.keys(PEOPLE).find(k=>nm(k)===who);
+    if(id && hasPhoto[id]){ const im=document.createElement("span"); im.className="av"; im.setAttribute("aria-hidden","true");
+      const [fx,fy]=FACE[id]||[.5,.25], S=2.5, Sy=S*1.25;
+      im.style.backgroundImage=`url(${photo(id)})`;
+      im.style.backgroundPosition=`${((.5-fx*S)/(1-S)*100).toFixed(1)}% ${((.5-fy*Sy)/(1-Sy)*100).toFixed(1)}%`;
+      w.appendChild(im); }
+    w.appendChild(document.createTextNode(who)); d.appendChild(w); }
+  const p=document.createElement("div"); p.className="t"; p.textContent=text; d.appendChild(p);
+  chat.appendChild(d); scroll(); return p;
+}
+function note(text, persist=true){
+  const d=document.createElement("div"); d.className="note"; d.textContent=text; chat.appendChild(d); scroll();
+  if(persist){ logFor(state.active).push({role:"note",text}); save(); }
+}
+function choices(list){
+  const box=document.createElement("div"); box.className="choice";
+  list.forEach(([label,fn,primary])=>{
+    const b=document.createElement("button"); b.type="button"; b.className="chip"+(primary?" primary":"");
+    b.textContent=label; b.onclick=()=>{ box.remove(); fn(); }; box.appendChild(b);
+  });
+  chat.appendChild(box); scroll();
+}
+function crisisCard(){
+  const c=document.createElement("div"); c.className="crisis"; c.setAttribute("role","region"); c.innerHTML=t().crisis;
+  chat.appendChild(c); scroll();
+}
+
+/* "Nu in het café": drie tafels met het nieuws van deze week, één tik en je zit */
+let liveTopics=null;
+async function loadTopics(){
+  if(liveTopics) return liveTopics;
+  try{
+    const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),3000);
+    const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"board"}),signal:ctl.signal});
+    clearTimeout(tm);
+    const d=await r.json();
+    if(Array.isArray(d.topics) && d.topics.length) liveTopics=d.topics;
+  }catch(e){}
+  return liveTopics;
+}
+function fallbackTopics(){
+  return Object.keys(TOPICS).map(id=>{ const tp=TOPICS[id][Math.floor(Math.random()*TOPICS[id].length)]; return {id, nl:tp.nl, ru:tp.ru, topic:tp.nl}; });
+}
+/* ---------- het getekende café ---------- */
+const stage=$("#stage"), roomEl=$("#room");
+let svgEl=null, cycleTimer=null, cycleI=0, drawnElias=null;
+function drawRoom(){
+  const withElias = state.seated.includes("elias");
+  if(svgEl && drawnElias===withElias) return;
+  drawnElias=withElias;
+  roomEl.innerHTML = Cafe.svg({elias:withElias});
+  svgEl = roomEl.querySelector("svg");
+  const back=document.createElement("button"); back.type="button"; back.className="backbar"; back.id="backbar";
+  back.onclick=()=>switchTo("mo"); stage.appendChild(back);
+}
+let tagRun=0;
+async function drawTags(){
+  const run=++tagRun;
+  const topics=(await loadTopics()) || fallbackTopics();
+  if(run!==tagRun) return;
+  roomEl.querySelectorAll(".tag,.bubble").forEach(e=>e.remove());
+  const byId={}; topics.forEach(tp=>byId[tp.id]=tp);
+  ["niels","truus","sam","noor"].forEach(id=>{
+    const pos=Cafe.tagPos(id), tp=byId[id];
+    const b=document.createElement("button"); b.type="button"; b.className="tag"; b.dataset.id=id;
+    b.style.left=pos.left+"%"; b.style.top=pos.top+"%"; b.textContent=nm(id);
+    b.setAttribute("aria-label", t().tap(nm(id)) + (tp ? ". "+(tp[state.lang]||tp.nl) : ""));
+    b.onclick=()=>joinTable(id, tp);
+    roomEl.appendChild(b);
+    if(tp){
+      const bub=document.createElement("button"); bub.type="button"; bub.className="bubble"; bub.hidden=true; bub.dataset.id=id;
+      bub.style.left=pos.left+"%"; bub.style.top=pos.top+"%"; bub.textContent=tp[state.lang]||tp.nl;
+      bub.onclick=()=>joinTable(id, tp); bub.tabIndex=-1;
+      roomEl.appendChild(bub);
+    }
+  });
+  const ep=Cafe.tagPos("elias"), invited=state.seated.includes("elias");
+  const eb=document.createElement("button"); eb.type="button"; eb.className="tag"; eb.dataset.id="elias";
+  eb.style.left=ep.left+"%"; eb.style.top=ep.top+"%";
+  eb.textContent = nm("elias");
+  if(!invited){ eb.style.opacity=".75"; eb.style.fontWeight="500"; eb.style.borderStyle="dashed"; eb.setAttribute("aria-label", t().eliasTag); eb.title=t().eliasTag; }
+  eb.onclick=()=> invited ? switchTo("elias") : askElias();
+  roomEl.appendChild(eb);
+  startCycle();
+}
+function askElias(){
+  document.querySelectorAll(".choice").forEach(e=>e.remove());
+  note(t().eliasAsk);
+  inviteElias();
+}
+function startCycle(){
+  clearInterval(cycleTimer);
+  const bubs=[...roomEl.querySelectorAll(".bubble")]; if(!bubs.length) return;
+  const show=()=>{ bubs.forEach(b=>b.hidden=true); const b=bubs[cycleI%bubs.length]; b.hidden=false; cycleI++;
+    if(stage.scrollWidth>stage.clientWidth+4 && !stage.classList.contains("zoom")){
+      const x=parseFloat(b.style.left)/100*roomEl.clientWidth - stage.clientWidth/2;
+      stage.scrollTo({left:Math.max(0,x), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+    }
+  };
+  show();
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches) cycleTimer=setInterval(show, 6500);
+}
+function joinTable(id, tp){
+  if(tp) state.topics[id]=tp.topic||tp.nl;
+  switchTo(id, t().walk(nm(id)));
+}
+const hasPhoto={};
+function checkPhotos(){
+  Object.keys(PEOPLE).forEach(id=>{
+    const im=new Image();
+    im.onload=()=>{ hasPhoto[id]=true; if(state.active===id) renderFace(); renderChat(); };
+    im.src=photo(id);
+  });
+}
+function renderFace(){
+  const id=state.active, f=$("#face");
+  const ok = id!=="mo" && hasPhoto[id];
+  f.classList.toggle("ok", !!ok);
+  if(!ok) return;
+  $("#faceImg").src=photo(id); $("#faceImg").alt=nm(id);
+  $("#faceName").textContent=`${nm(id)}, ${PEOPLE[id].age}`;
+  $("#faceRole").textContent=PEOPLE[id].role[state.lang];
+}
+function renderStage(){
+  drawRoom(); renderFace();
+  const zoom = state.active!=="mo";
+  stage.classList.toggle("zoom", zoom);
+  if(svgEl) svgEl.setAttribute("viewBox", Cafe.viewFor(state.active));
+  const back=$("#backbar"); if(back) back.textContent="‹ "+t().toCafe;
+  $("#swipe").textContent="‹ "+t().swipe+" ›";
+  if(zoom){ clearInterval(cycleTimer); stage.scrollLeft=0; } else { drawTags(); }
+}
+
+function renderChat(){
+  chat.innerHTML="";
+  const log=logFor(state.active);
+  log.forEach(m=>{
+    if(m.role==="note"){ if(m.text) note(m.text,false); return; }
+    line(m.role==="user"?"me":"them", m.text, m.role==="user"?null:nm(state.active));
+  });
+  if(state.active==="mo" && log.filter(m=>m.role==="user").length===0){
+    if(log.length===0){ line("them", t().welcome, nm("mo")); }
+  }
+  scroll();
+}
+
+/* ---------- gesprek ---------- */
+function switchTo(id, arrival){
+  if(state.active===id) return;
+  state.active=id; if(!state.seated.includes(id)) state.seated.push(id);
+  if(arrival) logFor(id).push({role:"note",text:arrival});
+  save(); renderSeats(); renderStage(); renderChat();
+  if(id!=="mo" && logFor(id).filter(m=>m.role!=="note").length===0) greet(id);
+}
+function recap(from){
+  return logFor(from).filter(m=>m.role!=="note").slice(-8)
+    .map(m=>(m.role==="user"?"Gebruiker: ":PEOPLE[from].name+": ")+m.text).join("\n");
+}
+function introduce(id){
+  choices([[t().join(nm(id)), ()=>switchTo(id, t().walk(nm(id))), true],[t().stay, ()=>{}]]);
+}
+function inviteElias(){
+  const from=state.active;
+  choices([[t().eliasYes, ()=>{ state.eliasFrom=from; switchTo("elias", t().eliasIn); }, true],[t().no,()=>{}],[t().later,()=>{}]]);
+}
+async function callApi(payload){
+  const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  if(!r.ok) throw new Error("status "+r.status);
+  return r.json();
+}
+const historyFor = id => logFor(id).filter(m=>m.role!=="note").slice(-16).map(m=>({role:m.role,content:m.text}));
+
+async function greet(id){
+  const from = id==="elias" ? (state.eliasFrom||"mo") : "mo";
+  await talk(id,{character:id, mode:"greet", lang:state.lang, topic:state.topics[id]||"", context:recap(from), history:[]});
+}
+async function send(text){
+  text=(text||"").trim(); if(!text||busy) return;
+  document.querySelectorAll(".choice").forEach(e=>e.remove());
+  const id=state.active;
+  line("me", text); logFor(id).push({role:"user",text}); state.lastSeen=Date.now(); if(id!=="mo"&&id!=="elias") state.lastFriend=id; save();
+  if(CRISIS_RE.test(text)) crisisCard();
+  await talk(id,{character:id, mode:"chat", lang:state.lang, topic:state.topics[id]||"", history:historyFor(id)});
+}
+async function talk(id,payload){
+  busy=true; $("#sendBtn").disabled=true;
+  const p=line("them","…",nm(id)); p.classList.add("typing");
+  try{
+    const res=await callApi(payload);
+    p.classList.remove("typing"); p.textContent=res.reply;
+    logFor(id).push({role:"assistant",text:res.reply}); state.lastSeen=Date.now(); save();
+    say(res.reply);
+    if(res.crisis) crisisCard();
+    if(res.introduce && id==="mo") introduce(res.introduce);
+    if(res.askElias) inviteElias();
+    if(id==="elias" && logFor("elias").filter(m=>m.role==="user").length>=4 && !state.eliasBack){
+      state.eliasBack=true; save();
+      const prev=state.eliasFrom||"mo";
+      choices([[t().back(nm(prev)),()=>switchTo(prev)],[t().more,()=>{}]]);
+    }
+  }catch(e){ p.classList.remove("typing"); p.textContent=t().err; }
+  busy=false; $("#sendBtn").disabled=false;
+}
+
+/* ---------- stem ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec=null, listening=false;
+if(SR){
+  rec=new SR(); rec.interimResults=true; rec.continuous=false;
+  $("#micBtn").hidden=false;
+  rec.onresult=e=>{
+    let txt=""; for(const r of e.results) txt+=r[0].transcript;
+    input.value=txt; autosize();
+    if(e.results[e.results.length-1].isFinal){ const v=input.value; input.value=""; autosize(); send(v); }
+  };
+  rec.onend=()=>{ listening=false; $("#micBtn").setAttribute("aria-pressed","false"); };
+  rec.onerror=e=>{ if(e.error==="not-allowed"||e.error==="service-not-allowed") note(t().micErr,false); };
+  $("#micBtn").onclick=()=>{
+    if(listening){ rec.stop(); return; }
+    try{ speechSynthesis && speechSynthesis.cancel(); }catch(e){}
+    if(!state.speak){ state.speak=true; save(); applyLang(); }
+    try{ rec.start(); listening=true; $("#micBtn").setAttribute("aria-pressed","true"); }catch(e){}
+  };
+}
+function say(text){
+  if(!state.speak || !("speechSynthesis" in window)) return;
+  try{
+    const u=new SpeechSynthesisUtterance(text.replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu,""));
+    u.lang = /[а-яёіїєґ]/i.test(text) ? "ru-RU" : (/\b(the|and|you|is)\b/i.test(text) && !/\b(de|het|een|je)\b/i.test(text) ? "en-GB" : "nl-NL");
+    const v=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(u.lang.slice(0,2).toLowerCase()));
+    if(v) u.voice=v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){}
+}
+$("#speakBtn").onclick=()=>{ state.speak=!state.speak; if(!state.speak){ try{speechSynthesis.cancel();}catch(e){} } save(); applyLang(); };
+
+/* ---------- events ---------- */
+$("#form").addEventListener("submit",e=>{ e.preventDefault(); const v=input.value; input.value=""; autosize(); send(v); });
+input.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); $("#form").requestSubmit(); }});
+input.addEventListener("input",autosize);
+function autosize(){ input.style.height="auto"; input.style.height=Math.min(input.scrollHeight,140)+"px"; }
+$("#helpBtn").onclick=crisisCard;
+document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{
+  if(state.lang===b.dataset.l) return; state.lang=b.dataset.l; save(); applyLang(); renderSeats(); renderStage(); renderChat();
+});
+
+applyLang(); renderSeats(); renderStage(); renderChat(); checkPhotos();
+
+/* direct aanschuiven via de voordeur: binnen.html?join=noor */
+(async function(){
+  const j=new URLSearchParams(location.search).get("join");
+  if(!j || !["niels","truus","sam","noor","elias"].includes(j)) return;
+  history.replaceState(null,"",location.pathname);
+  if(j==="elias"){ if(state.seated.includes("elias")) switchTo("elias"); else askElias(); return; }
+  if(state.active===j) return;
+  const tp=((await loadTopics())||[]).find(x=>x.id===j);
+  joinTable(j, tp);
+})();
+
+/* terugkomen: de vriend van vorige keer begint zelf */
+(function comeBack(){
+  const hours = state.lastSeen ? (Date.now()-state.lastSeen)/36e5 : 0;
+  if(hours < 2) return;
+  const id = state.lastFriend && logFor(state.lastFriend).some(m=>m.role==="user") ? state.lastFriend
+           : (logFor("mo").some(m=>m.role==="user") ? "mo" : null);
+  if(!id) return;
+  state.lastSeen = Date.now();
+  if(state.active!==id){ state.active=id; if(!state.seated.includes(id)) state.seated.push(id); }
+  logFor(id).push({role:"note",text:t().laterNote}); save(); renderSeats(); renderStage(); renderChat();
+  talk(id,{character:id, mode:"return", hoursAway:Math.round(hours), lang:state.lang, topic:state.topics[id]||"", history:historyFor(id)});
+})();
+</script>
+</body>
+</html>
